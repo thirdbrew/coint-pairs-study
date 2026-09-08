@@ -1,0 +1,26 @@
+{
+  "sharpe_edge": 0.14521641208153813,
+  "sharpe_optimised": -0.10437214133749567,
+  "sharpe_equal_weight": -0.2495885534190338,
+  "equal_weight_ci": [
+    -0.7228547118276213,
+    0.2957900144926511
+  ],
+  "optimised_ci": [
+    -0.588177076800318,
+    0.33411272115970947
+  ],
+  "benchmark_ci_contains_zero": true,
+  "reportable_as_improvement": false,
+  "turnover_charged": true,
+  "cost_bps_one_way": 10.0,
+  "gross": 1.0,
+  "cap": 0.25,
+  "turnover": 0.5,
+  "risk_aversion": 5.0,
+  "rebalance_days": 21,
+  "lookback_days": 60,
+  "days": 3642,
+  "total_return_optimised": -0.08797740118712674,
+  "total_return_equal_weight": -0.26637215431010053
+}
