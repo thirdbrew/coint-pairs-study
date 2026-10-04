@@ -15,11 +15,16 @@ care how the estimator works and cannot be fooled by a plausible-looking
 implementation, which is exactly why it is worth more here than reading the code.
 
 Run:  python test_lookahead.py     (or pytest test_lookahead.py)
+
+The two trading-path tests need the real price panel, so they are marked
+`network` (first run downloads it, ~4 min). The estimator-level tests run
+offline: pytest -m "not network" test_lookahead.py
 """
 
 import os
 
 import numpy as np
+import pytest
 
 import hedge_ratio as H
 
@@ -152,6 +157,7 @@ def _trading_path_leaks(cut=40, max_pairs=24):
     return out
 
 
+@pytest.mark.network
 def test_trading_path_is_causal():
     """End-to-end: a perturbation late in the trading window cannot move early returns."""
     res = _trading_path_leaks()
@@ -161,6 +167,7 @@ def test_trading_path_is_causal():
         f"Perturbing trading day 40 onward moved returns on days 0-39.")
 
 
+@pytest.mark.network
 def test_trading_path_probe_has_teeth():
     """Guard the guard, at the PATH level this time.
 
