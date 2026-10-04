@@ -1,0 +1,17 @@
+# Tested together on Python 3.12 (2026-10): the full pytest suite; formation,
+# grade_A, grade_C, mechanism_C, power_analysis, regime, allocate and figures
+# end to end; selection.py on one window (the full run is ~40 min on 16 cores).
+# Pinned because the numbers in reports/ are only as reproducible as the stack
+# that made them.
+numpy==2.5.3
+pandas==3.0.6
+scipy==1.18.1
+statsmodels==0.15.0
+arch==8.0.0           # SPA, StepM, MCS, stationary bootstrap (stats_lib.py)
+cvxpy==1.9.3          # stage B convex program
+clarabel==0.11.1      # the solver allocate.py names explicitly
+joblib==1.6.0         # selection.py parallelism
+ruptures==1.1.10      # change-point detection (breaks.py, regime.py)
+matplotlib==3.11.2    # figures.py
+yfinance==1.7.0       # price data; see README on why a fresh pull drifts
+pytest==9.1.1
