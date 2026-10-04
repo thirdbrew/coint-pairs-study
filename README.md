@@ -1,5 +1,7 @@
 # Cointegration Statistical Arbitrage Under Multiple-Testing Correction
 
+[![tests](https://github.com/thirdbrew/coint-pairs-study/actions/workflows/tests.yml/badge.svg)](https://github.com/thirdbrew/coint-pairs-study/actions/workflows/tests.yml)
+
 A point-in-time study of pairs trading on the S&P 500, 2011–2026, with the selection
 step treated as the multiple-testing problem it actually is.
 
@@ -19,7 +21,7 @@ step treated as the multiple-testing problem it actually is.
 
 After Benjamini–Hochberg FDR control, **1,446 pairs survive** — 0.83% of the naive count —
 and **9 of 29 windows hold nothing tradable**. Traded out-of-sample with a static hedge
-ratio the surviving book returns Sharpe **−0.25**, against a pre-registered bar of ≥0.50.
+ratio, the surviving book returns Sharpe **−0.25**, against a pre-registered bar of ≥0.50.
 
 **At zero cost — free trading — the Sharpe is still −0.19.** The cost curve never crosses
 zero. This edge is not destroyed by transaction costs; it is not there gross.
@@ -47,7 +49,8 @@ which *excludes* 0.50 — so the null is informative anyway.
 
 ## Pre-registration
 
-Three hypotheses were registered, frozen and **pushed to a remote before any code ran**.
+Three hypotheses were registered, each one frozen and **pushed to a remote before the run
+it grades**.
 `prereg.grade()` refuses to score a registration that is not pushed — a bar that exists
 only on one disk can be rewritten after the result is known, which is not a bar.
 
@@ -77,7 +80,7 @@ B  ALLOCATION     max mu'w - (lambda/2) w'Sigma w
                    -> convex program (cvxpy/CLARABEL) vs equal weighting
 ```
 
-Two multiplicities, two corrections, applied at the stage each belongs to: **FDR** on
+Three corrections, each applied at the stage it belongs to: **FDR** on
 selection, **Model Confidence Set** on model choice, **deflated Sharpe** on performance.
 
 ## Four bugs, none found by code review
@@ -116,21 +119,56 @@ allocate.py          stage B: the convex program, net of turnover
 grade_A.py           registered metrics, trial distribution, cost curve
 grade_C.py           Model Confidence Set
 mechanism_C.py       the absorption table
+power_analysis.py    minimum detectable Sharpe, upper bound, minimum backtest length
+sensitivity_filter.py  the study run with and without the one non-causal rule
+breaks.py  regime.py   detected structural breaks, Chow tests, per-regime attribution
 figures.py           the four charts
 test_lookahead.py    causality probes, estimator AND path level (+ meta-tests)
-test_data_quality.py ticker-reuse filter, pinned both ways
+test_data_quality.py ticker-reuse filter, pinned both ways, offline and live
 universe.py  stats_lib.py  prereg.py     vendored, unmodified
+data/                point-in-time S&P 500 membership (vendored, see Attribution)
+reports/             selection books, graded results (JSON/CSV), the paper, figures
 ```
 
 ## Running it
 
+Python 3.12, with the versions pinned in `requirements.txt`.
+
 ```bash
-pip install numpy pandas scipy statsmodels arch yfinance joblib cvxpy
-python formation.py
-python selection.py      # ~40 min on 16 cores
-python grade_A.py ; python grade_C.py ; python mechanism_C.py ; python allocate.py
-python test_lookahead.py ; python test_data_quality.py
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+
+python formation.py      # downloads the panel once (~4 min), caches it in cache/
+python selection.py      # stage A, ~40 min on 16 cores
+python selection.py --no-price-filter --out reports/selection_nofilter   # for sensitivity_filter.py
+python grade_A.py ; python grade_C.py ; python mechanism_C.py
+python power_analysis.py ; python sensitivity_filter.py ; python regime.py
+python allocate.py ; python figures.py
 ```
+
+`reports/` already holds the selection books, so the grading scripts run without the
+40-minute step. `sensitivity_filter.py` is the exception: it needs all 29 windows of the
+no-filter run, and only W00 to W03 of that run are committed.
+
+Tests:
+
+```bash
+pytest -m "not network"   # offline subset, under a minute; this is what CI runs
+pytest                    # everything; the first run downloads the panel (~4 min)
+```
+
+The tests marked `network` need the real price panel. The offline ones run the
+ticker-reuse filter on synthetic series shaped like each failure it exists to catch,
+against the real membership file, plus the estimator-level causality probes.
+
+**A fresh download will not reproduce every number to the digit.** yfinance is not a
+frozen source, and it stops serving retired symbols over time. On a pull made in October
+2026, 627 of the 829 names priced instead of 639, `selection.py` would enumerate
+2,429,289 tests instead of 2,458,393 (windows W00 to W14 each lose 3 to 6 names), and one
+leg of a committed book (`TWX`, in W10) no longer prices. Re-grading the committed books
+on that pull gives a Stage A Sharpe of −0.2500 against the published −0.2496, and moves
+Stage B's equal-weight Sharpe from −0.250 to −0.267. Every pre-registered verdict stays
+the same. The numbers in `reports/` are the ones from the original pull.
 
 ## Honest limits
 
