@@ -2,12 +2,9 @@
 
 [![tests](https://github.com/thirdbrew/coint-pairs-study/actions/workflows/tests.yml/badge.svg)](https://github.com/thirdbrew/coint-pairs-study/actions/workflows/tests.yml)
 
-A point-in-time study of pairs trading on the S&P 500, 2011–2026, with the selection
-step treated as the multiple-testing problem it actually is.
+A point-in-time study of pairs trading on S&P 500, 2011-2026, treating selection as the multiple testing problem it is.
 
-Result: of 173,594 pairs a naive cointegration screen calls significant, 1,446 survive
-Benjamini–Hochberg control, and traded out of sample they return a Sharpe of −0.25
-against a pre-registered bar of 0.50.
+Result: 1,446 out of 173,594 pairs significant by naive cointegration screen survive Benjamini-Hochberg control. Traded out of sample they return Sharpe −0.25 vs pre-registered bar of 0.50.
 
 **Full write-up: [`reports/paper.md`](reports/paper.md)**
 
@@ -23,18 +20,13 @@ against a pre-registered bar of 0.50.
 
 ![Observed vs expected cointegrated pairs per window](reports/figures/fig1_noise_ratio.png)
 
-After Benjamini–Hochberg FDR control, **1,446 pairs survive** (0.83% of the naive count)
-and **9 of 29 windows hold nothing tradable**. Traded out-of-sample with a static hedge
-ratio, the surviving book returns Sharpe **−0.25**, against a pre-registered bar of ≥0.50.
+Benjamini-Hochberg FDR control leaves **1,446 pairs** (0.83% of naive count). **9 out of 29 windows have nothing tradable.** Out-of-sample trading, with static hedge ratio, the surviving book returns Sharpe **−0.25** vs pre-registered bar ≥0.50.
 
-**At zero cost, free trading, the Sharpe is still −0.19.** The cost curve never crosses
-zero. This edge is not destroyed by transaction costs; it is not there gross.
+**At 0 cost, free trading, Sharpe is still −0.19.** The cost curve never crosses 0. This is not an edge destroyed by transaction costs, there is no edge gross.
 
 ## The number that frames the whole thing
 
-After searching 2.46 million pairs, **validating a Sharpe of 0.50 would take 118 years of
-data.** Not 118 years of this strategy: 118 years to distinguish it from the best of 2.46
-million coin flips. The sample is 14.5.
+For 2.46 million pairs searched, **it would take 118 years of data to validate a Sharpe of 0.50.** Not 118 years of this strategy, but 118 years to tell it from the best of 2.46 million coin flips. Sample is 14.5.
 
 | Bailey–López de Prado minimum backtest length, N=2,465,737 | years |
 |---|---|
@@ -42,21 +34,13 @@ million coin flips. The sample is 14.5.
 | to validate a Sharpe of 0.50 | 117.7 |
 | **available** | **14.5** |
 
-That is a property of the *search*, not of the sample, with a consequence worth stating
-plainly: **testing fewer pairs would not improve the strategy. It would lower the bar the
-strategy has to clear.**
+This is a property of the *search*, not of the sample. A consequence that is worth saying plainly. **It would not improve the strategy to test fewer pairs. It would lower the bar the strategy must clear.**
 
-And the null is characterised in both directions, because reporting one would be motivated
-selection: the minimum detectable Sharpe here is **+0.654**, *above* the registered bar of
-0.50, so the sample was underpowered for its own bar. The upper 95% bound is **+0.296**,
-which *excludes* 0.50, so the null is informative anyway.
+Also the null is characterized both ways. Because to only report one would be motivated selection. Here the minimum detectable Sharpe is **+0.654**, *above* the registered bar of 0.50. The sample was underpowered for its own bar. The upper 95% bound is **+0.296**. It *excludes* 0.50. So the null is informative anyway.
 
 ## Pre-registration
 
-Three hypotheses were registered, each one frozen and **pushed to a remote before the run
-it grades**.
-`prereg.grade()` refuses to score a registration that is not pushed: a bar that exists
-only on one disk can be rewritten after the result is known, which is not a bar.
+Three hypotheses were registered. Each frozen, **pushed to remote before the run it grades**. `prereg.grade()` won't grade an unpushed registration. A bar only on one disk, you could change it after the result is known. That's not a bar.
 
 | stage | question | frozen | verdict |
 |---|---|---|---|
@@ -64,9 +48,7 @@ only on one disk can be rewritten after the result is known, which is not a bar.
 | **C** estimation | is a time-varying hedge ratio distinguishable from static OLS? | `ec59631b` | **PASS 1/1** |
 | **B** allocation | does convex allocation beat equal weighting? | `aa565e04` | **PASS 1/1**, and void |
 
-Stage B's pass is void *by its own registration*, written before the number existed: the
-equal-weight benchmark's Sharpe CI contains zero, so the optimiser improved on an estimate
-of noise. That is covariance fitting, not skill.
+The pass of Stage B is void *by its own registration*, written before the number existed. The equal-weight benchmark's Sharpe CI contains 0. So the optimiser improved on an estimate of noise. That's covariance fitting, not skill.
 
 ## What the three stages do
 
@@ -84,33 +66,18 @@ B  ALLOCATION     max mu'w - (lambda/2) w'Sigma w
                    -> convex program (cvxpy/CLARABEL) vs equal weighting
 ```
 
-Three corrections, each applied at the stage it belongs to: **FDR** on
-selection, **Model Confidence Set** on model choice, **deflated Sharpe** on performance.
+Three corrections, each applied at the appropriate stage. **FDR** on selection. **Model Confidence Set** on model choice. **Deflated Sharpe** on performance.
 
 ## Four bugs, none found by code review
 
-An independent adversarial review of the finished study **reversed one of its published
-conclusions**. That is recorded here rather than quietly patched, because it is the most
-instructive part of the project.
+An independent adversarial review of the finished study **overturned one of its published conclusions.** This is recorded here, rather than silently patched. This is the most instructive part of the project.
 
-1. **The trading path leaked the future**, and it flipped Stage C's registered verdict
-   from FAIL to PASS. The z-score was normalised with the *mean of the trading-window
-   beta*, so day 0's signal depended on day 125's prices. It hid because for static OLS
-   that mean is a constant and nothing leaks: **Stage A was causally clean by luck of
-   estimator choice, not by design.** And the causality probe tested the estimator
-   *functions*, never the path built on them. Both are now fixed and probed end-to-end,
-   with a meta-test at the path level.
-2. **SR\* was a restatement of the trial horizon.** Trial Sharpes were measured on single
-   pairs over ~125 days and applied to a 3,642-day book. Reported 7.29; correct 1.33.
-3. **25 tickers returned a different company's prices**: `FB`, `EMC`, `S` (Sprint →
-   SentinelOne), `BEAM`, `SE` and 20 more, retired symbols later reassigned. Found by
-   chasing a window that returned +72.7% on two pairs. *The first fix was worse than the
-   bug:* an absolute price floor deleted **NVDA**, whose back-adjusted 2011 close is $0.36.
-4. **The Kalman filter's variance parameters saw the future**, caught by the
-   estimator-level probe.
+1. **The trading path was leaking the future.** It flipped the registered verdict of Stage C from FAIL to PASS. The z-score was normalised with *mean of the trading-window beta*. So the signal of day 0 depended on the prices of day 125. It was hidden because, for static OLS, that mean is a constant and nothing leaks. **Stage A was causally clean by luck of estimator choice. Not by design.** And the causality probe tested the *functions* of the estimator. Not the path built on them. Now both are fixed. And both are probed end-to-end. With a meta-test at the path level.
+2. **SR\*** was a restatement of the trial horizon. Trial Sharpes measured on single pairs over ~125 days. Applied to a 3,642-day book. Reported 7.29, correct 1.33.
+3. **25 tickers returned the price of another company.** `FB`, `EMC`, `S` (Sprint → SentinelOne), `BEAM`, `SE` and 20 more. Retired symbols later re-assigned. Found by chasing a window that returned +72.7% on two pairs. *The first fix was worse than the bug.* Absolute price floor deleted **NVDA**. Its back-adjusted 2011 close is $0.36.
+4. **The variance parameters of the Kalman filter were seeing the future.** Caught by the estimator-level probe.
 
-Both probe classes now pin **both directions**: a probe that passes everything is not a
-probe.
+Both classes of probes now pin **both ways**. A probe that passes everything is not a probe.
 
 ## Layout
 
@@ -136,7 +103,7 @@ reports/             selection books, graded results (JSON/CSV), the paper, figu
 
 ## Running it
 
-Python 3.12, with the versions pinned in `requirements.txt`.
+Python 3.12. Pinned versions in `requirements.txt`.
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
@@ -150,9 +117,7 @@ python power_analysis.py ; python sensitivity_filter.py ; python regime.py
 python allocate.py ; python figures.py
 ```
 
-`reports/` already holds the selection books, so the grading scripts run without the
-40-minute step. `sensitivity_filter.py` is the exception: it needs all 29 windows of the
-no-filter run, and only W00 to W03 of that run are committed.
+`reports/` already contains the selection books. So the grading scripts can be run without the 40-minute step. Except for `sensitivity_filter.py`. It needs all 29 windows of the no-filter run. Only W00 to W03 of that run are committed.
 
 Tests:
 
@@ -161,48 +126,24 @@ pytest -m "not network"   # offline subset, under a minute; this is what CI runs
 pytest                    # everything; the first run downloads the panel (~4 min)
 ```
 
-The tests marked `network` need the real price panel. The offline ones run the
-ticker-reuse filter on synthetic series shaped like each failure it exists to catch,
-against the real membership file, plus the estimator-level causality probes.
+Tests marked `network` need the real price panel. The offline tests run the ticker-reuse filter on synthetic series shaped like each failure it is there to catch. Against the real membership file. Plus the estimator-level causality probes.
 
-**A fresh download will not reproduce every number to the digit.** yfinance is not a
-frozen source, and it stops serving retired symbols over time. On a pull made in October
-2026, 627 of the 829 names priced instead of 639, `selection.py` would enumerate
-2,429,289 tests instead of 2,458,393 (windows W00 to W14 each lose 3 to 6 names), and one
-leg of a committed book (`TWX`, in W10) no longer prices. Re-grading the committed books
-on that pull gives a Stage A Sharpe of −0.2500 against the published −0.2496, and moves
-Stage B's equal-weight Sharpe from −0.250 to −0.267. Every pre-registered verdict stays
-the same. The numbers in `reports/` are the ones from the original pull.
+**A fresh download will not reproduce all numbers to the digit.** yfinance is not a frozen source. It stops serving retired symbols over time. On a pull in October 2026, 627 out of 829 names priced instead of 639. `selection.py` would enumerate 2,429,289 tests instead of 2,458,393. (W00 to W14 each lose 3 to 6 names). One leg of a committed book (`TWX`, in W10) no longer prices. If I re-grade the committed books on that pull, Stage A Sharpe is −0.2500 vs published −0.2496. Stage B equal-weight Sharpe moves from −0.250 to −0.267. All pre-registered verdicts stay the same. The numbers in `reports/` are the ones from the original pull.
 
 ## Honest limits
 
-Point-in-time membership fixes **selection, not prices**. 190 of 829 union members
-(22.9%) cannot be priced; coverage is **77.1%**, and the loss is **time-varying**: early
-windows lose more, so the study is better-powered after ~2018. A clean fix needs CRSP or
-Norgate.
+Point-in-time membership fixes **selection. Not prices.** 190 out of 829 union members (22.9%) can't be priced. Coverage is **77.1%**. Loss is **time-varying**. More loss in the early windows. So the study is better-powered after ~2018. A clean fix would require CRSP or Norgate.
 
-The result is a **non-detection, not a disproof**: the Sharpe CI is [−0.72, +0.30] and
-contains zero. It is a statement about GGR-style cointegration selection on US large caps
-2011–2026, not about pairs trading in general.
+The result is a **non-detection. Not a disproof.** Sharpe CI is [−0.72, +0.30]. Contains 0. This is a statement about GGR-style cointegration selection, on US large caps 2011-2026. Not about pairs trading in general.
 
-Stage C's winner, rolling OLS, has its own CI touching zero and sits on a book whose
-selection stage failed its bar. The Model Confidence Set rules static OLS *out*; it does
-not establish that anything is *in*.
+Stage C's winner, rolling OLS, also has its CI touch 0. And it's on a book whose selection stage failed its bar. Model Confidence Set rules *out* static OLS. It doesn't establish anything is *in*.
 
-Its +0.46 is also **concentrated, not persistent**: across its two long regimes (6.8 and
-5.9 years) it runs at Sharpe **0.26** and **0.18**, while **12% of the sample supplies 69%
-of the growth** in four bursts around 2018–2020. Break dates were detected rather than
-chosen. No Chow test is significant, but the detector finds a *halving* only 43% of the
-time, so that null is weak, and the concentration stands on the attribution table rather
-than on a test.
+And its +0.46 is **concentrated. Not persistent.** For its two long regimes (6.8 and 5.9 years) it runs at Sharpe **0.26** and **0.18**. **12% of the sample supplies 69% of the growth.** In 4 bursts around 2018-2020. Break dates were detected. Not chosen. No Chow test is significant. But the detector finds a *halving* only 43% of the time. So that null is weak. Concentration is on the attribution table, not a test.
 
-The graded null, by contrast, is uniform: 92.9% of days sit in one 13.4-year regime at
-Sharpe −0.31.
+Uniform graded null, on the other hand. 92.9% of days in one 13.4-year regime at Sharpe −0.31.
 
-The strategy is long/short and therefore untradable in a cash account. This is research.
-No position in it was ever taken.
+This is a long/short strategy. So it's untradable in a cash account. This is research. No position was ever taken on this strategy.
 
 ## Attribution
 
-Point-in-time S&P 500 membership from [fja05680/sp500](https://github.com/fja05680/sp500)
-(MIT), vendored at `data/sp500_ticker_start_end.csv`.
+Point-in-time membership of S&P 500 from [fja05680/sp500](https://github.com/fja05680/sp500) (MIT). Vendored at `data/sp500_ticker_start_end.csv`.
